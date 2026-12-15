@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#c81e33">
+  <title>RedRelay | LifeLine</title>
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c81e33' d='M16 2C12 9 6 13.5 6 20a10 10 0 0 0 20 0C26 13.500 20 9 16 2z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#dashboard" aria-label="RedRelay home">
+      <svg class="drop" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2C12 9 6 13.500 6 20a10 10 0 0 0 20 0C26 13.500 20 9 16 2z" />
+        <path class="plus" d="M16 15v8M12 19h8" />
+      </svg>
+      <span><b>RedRelay</b><small>LifeLine · blood coordination demo</small></span>
+    </a>
+    <nav id="nav" aria-label="Main">
+      <button data-view="dashboard" class="active"><i>🏠</i>Dashboard</button>
+      <button data-view="requests"><i>🚨</i>Emergency feed <em class="count" id="navReq">0</em></button>
+      <button data-view="donors"><i>🩸</i>Donors</button>
+      <button data-view="create"><i>➕</i>Create SOS</button>
+      <button data-view="tracker"><i>📅</i>Tracker</button>
+      <button data-view="admin"><i>⚙️</i>Admin</button>
+    </nav>
+    <div class="tools">
+      <span class="mode" id="modeBadge" title="Where data is stored">Local mode</span>
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Toggle dark mode">🌓</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="view">
+      <div class="hero">
+        <svg class="ecg" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="0,40 120,40 150,40 165,12 185,68 205,40 260,40 330,40 345,20 362,60 378,40 600,40" />
+        </svg>
+        <div class="hero-text">
+          <p class="eyebrow">Community · Care · Coordination</p>
+          <h2>Every connection can <span>save a life.</span></h2>
+          <p>Raise an SOS, see compatible volunteers instantly, and follow every request from first call to fulfilled.
+          </p>
+          <div class="hero-actions">
+            <button class="primary big" data-view="create">🚨 Create emergency SOS</button>
+            <button class="ghost" data-view="donors" data-open-form>🩸 Become a donor</button>
+          </div>
+        </div>
+        <div class="finder" aria-labelledby="finderTitle">
+          <h3 id="finderTitle">Quick donor finder</h3>
+          <p class="muted">Pick the blood group a patient needs.</p>
+          <div class="chips" id="finderChips" role="group" aria-label="Blood group"></div>
+          <div id="finderResult" class="finder-result"></div>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics"></div>
+
+      <div class="two">
+        <article class="panel">
+          <div class="panelhead">
+            <h3>Most urgent right now</h3><button class="small" data-view="requests">View all →</button>
+          </div>
+          <div id="dashRequests"></div>
+        </article>
+        <article class="panel">
+          <h3>How it works</h3>
+          <ol class="steps">
+            <li><b>1</b><span>Create SOS<small>Enter the request details</small></span></li>
+            <li><b>2</b><span>Broadcast<small>Compatible, eligible donors are matched</small></span></li>
+            <li><b>3</b><span>Respond<small>Volunteer responses are recorded</small></span></li>
+            <li><b>4</b><span>Close<small>Hospital confirms the outcome</small></span></li>
+          </ol>
+        </article>
+      </div>
+
+      <div class="two">
+        <article class="panel">
+          <h3>Demand vs. available donors</h3>
+          <p class="muted">Units needed in open requests against available volunteers, by blood group.</p>
+          <div id="chart" class="chart"></div>
+        </article>
+        <article class="panel">
+          <div class="panelhead">
+            <h3>Coordination map</h3><span class="legend"><i class="dot r"></i>Requests <i
+                class="dot g"></i>Donors</span>
+          </div>
+          <p class="muted">Approximate demo locations. Not live tracking.</p>
+          <div id="map" role="img" aria-label="Map of requests and donors"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- REQUESTS -->
+    <section id="requests" class="view hidden">
+      <div class="panel">
+        <div class="panelhead">
+          <h2>Emergency feed</h2><button class="primary" data-view="create">+ New SOS</button>
+        </div>
+        <div class="filters">
+          <input id="requestSearch" type="search" placeholder="🔍 Search patient, hospital or locality"
+            aria-label="Search requests">
+          <select id="requestBlood" aria-label="Blood group">
+            <option value="">All blood groups</option>
+          </select>
+          <select id="requestUrgency" aria-label="Urgency">
+            <option value="">All urgencies</option>
+            <option>Critical</option>
+            <option>High</option>
+            <option>Normal</option>
+          </select>
+          <select id="requestStatus" aria-label="Status">
+            <option value="active">Active only</option>
+            <option value="">All statuses</option>
+          </select>
+          <select id="requestSort" aria-label="Sort">
+            <option value="urgent">Most urgent first</option>
+            <option value="deadline">Soonest deadline</option>
+            <option value="newest">Newest first</option>
+          </select>
+        </div>
+        <p class="muted" id="requestCount"></p>
+        <div id="requestList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- DONORS -->
+    <section id="donors" class="view hidden">
+      <div class="panel" id="donorFormPanel" hidden>
+        <div class="panelhead">
+          <h3>Volunteer registration</h3><button class="small" id="closeDonorForm" type="button">Cancel</button>
+        </div>
+        <form id="donorForm" class="formgrid" novalidate>
+          <label>Full name<input name="name" required maxlength="80" autocomplete="off"><span
+              class="err"></span></label>
+          <label>Blood group<select name="blood" required></select><span class="err"></span></label>
+          <label>Locality<input name="area" required list="areas" maxlength="80" autocomplete="off"
+              placeholder="e.g. Uppal"><span class="err"></span></label>
+          <label>Phone <small>(only the last 4 digits are kept)</small><input name="phone" required type="tel"
+              inputmode="numeric" placeholder="10-digit mobile"><span class="err"></span></label>
+          <label>Last donation date <small>(optional)</small><input name="lastDonation" type="date"><span
+              class="err"></span></label>
+          <label>Availability<select name="available">
+              <option value="true">Available</option>
+              <option value="false">Unavailable</option>
+            </select></label>
+          <div class="wide row end"><button class="primary" type="submit">Save donor</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="panelhead">
+          <h2>Donor registry</h2><button class="primary" id="showDonorForm">+ Register donor</button>
+        </div>
+        <div class="filters">
+          <input id="donorSearch" type="search" placeholder="🔍 Search name or locality" aria-label="Search donors">
+          <select id="donorBlood" aria-label="Blood group">
+            <option value="">All blood groups</option>
+          </select>
+          <select id="donorFilter" aria-label="Filter">
+            <option value="">Everyone</option>
+            <option value="ready">Ready to donate</option>
+            <option value="available">Marked available</option>
+            <option value="resting">Resting (under 90 days)</option>
+          </select>
+        </div>
+        <p class="muted" id="donorCount"></p>
+        <div id="donorList" class="grid"></div>
+      </div>
+    </section>
+
+    <!-- CREATE SOS -->
+    <section id="create" class="view hidden">
+      <div class="two wide-left">
+        <div class="panel">
+          <h2>Create emergency SOS</h2>
+          <p class="muted">Use fictional information for this demonstration.</p>
+          <form id="sosForm" class="formgrid" novalidate>
+            <label>Patient name<input name="patient" required maxlength="80"><span class="err"></span></label>
+            <label>Hospital<input name="hospital" required maxlength="120"><span class="err"></span></label>
+            <label>Hospital locality<input name="area" required list="areas" maxlength="80"
+                placeholder="e.g. Uppal"><span class="err"></span></label>
+            <label>Blood group needed<select name="blood" required></select><span class="err"></span></label>
+            <label>Units needed<input name="units" type="number" min="1" max="20" value="1" required><span
+                class="err"></span></label>
+            <label>Urgency
+              <div class="seg" id="urgencySeg"><label><input type="radio" name="urgency" value="Critical"
+                    checked><span>Critical</span></label><label><input type="radio" name="urgency"
+                    value="High"><span>High</span></label><label><input type="radio" name="urgency"
+                    value="Normal"><span>Normal</span></label></div>
+            </label>
+            <label>Required by<input name="deadline" type="datetime-local" required><span class="err"></span></label>
+            <label>Doctor / hospital verification contact<input name="verification" required maxlength="160"
+                placeholder="Ward desk or blood bank number"><span class="err"></span></label>
+            <label class="wide">Additional note<textarea name="note" rows="3" maxlength="500"></textarea></label>
+            <div class="wide row"><button class="primary big" type="submit">Create SOS &amp; broadcast</button><button
+                class="ghost" type="button" id="fillDemo">Fill sample data</button></div>
+          </form>
+        </div>
+        <aside class="panel preview" aria-live="polite">
+          <h3>Live match preview</h3>
+          <div id="sosPreview">
+            <p class="muted">Choose a blood group to see which donors can help.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TRACKER -->
+    <section id="tracker" class="view hidden">
+      <div class="two wide-left">
+        <div class="panel">
+          <h2>Donation interval tracker</h2>
+          <p class="muted">A reminder tool only, not a medical eligibility decision. Follow your clinician or blood
+            bank's guidance.</p>
+          <form id="donationForm" class="formgrid" novalidate>
+            <label>Donor<select id="donationDonor" name="donor" required></select><span class="err"></span></label>
+            <label>Confirmed donation date<input type="date" name="date" required><span class="err"></span></label>
+            <div class="wide row end"><button class="primary" type="submit">Record donation</button></div>
+          </form>
+          <h3 class="sub">Recent donations</h3>
+          <div id="donationList" class="timeline"></div>
+        </div>
+        <div class="panel">
+          <h3>Who's ready next?</h3>
+          <div id="readiness" class="readiness"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="admin" class="view hidden">
+      <div class="panel">
+        <div class="panelhead">
+          <h2>Admin overview</h2>
+          <div class="row"><button class="small" id="exportDonors">⬇ Donors CSV</button><button class="small"
+              id="exportRequests">⬇ Requests CSV</button><button class="danger" id="resetDemo">Reset demo data</button>
+          </div>
+        </div>
+        <p class="muted">Demo controls. No account or server authentication is configured.</p>
+        <div id="adminStats" class="metrics mini"></div>
+        <h3 class="sub">All requests</h3>
+        <div class="tablewrap">
+          <table id="adminTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Patient</th>
+                <th>Hospital</th>
+                <th>Group</th>
+                <th>Units</th>
+                <th>Urgency</th>
+                <th>Responses</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <datalist id="areas"></datalist>
+  <footer>RedRelay prototype · No real SMS, medical verification or live donor dispatch · <span id="footCount"></span>
+  </footer>
+  <div id="toasts" aria-live="polite" aria-atomic="false"></div>
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <div id="modalContent"></div><button class="small closex" id="closeModal" aria-label="Close dialog">✕</button>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="compat.js"></script>
+  <script src="seed.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>

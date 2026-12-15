@@ -1,0 +1,18 @@
+{
+  "name": "redrelay-lifeline",
+  "version": "3.0.0",
+  "private": true,
+  "description": "RedRelay LifeLine - community blood coordination demo",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  }
+}
